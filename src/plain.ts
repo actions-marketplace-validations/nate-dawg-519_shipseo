@@ -1,7 +1,7 @@
 import type { CrawlResult, Finding, Severity } from "./types.js";
 import { pageKey } from "./page.js";
 import { PLATFORMS, platformLabel, sitePlatform, type Platform } from "./platform.js";
-import { CAUSE_RANK, CAUSE_SHORT, causeOf, causeTable, type Cause } from "./causes.js";
+import { CAUSE_RANK, CAUSE_SHORT, CAUSE_VARIANTS, causeOf, causeTable, isVariant, type Cause } from "./causes.js";
 
 /**
  * Plain-English fixes for people who edit their site in a browser (Wix, Squarespace, WordPress, Shopify)
@@ -36,6 +36,8 @@ export interface PlainGuide {
   search: string;
   /** Leave it off the main to-do list and under "Can wait": optional or low-value for most small sites. */
   later?: boolean;
+  /** Said instead when the findings are the more serious variant of the check (CAUSE_VARIANTS in causes.ts). */
+  variant?: PlainGuide;
 }
 
 // Shared step sets. Several checks are fixed in the same panel.
@@ -682,12 +684,28 @@ const GUIDES: Record<string, PlainGuide> = {
     search: "mobile friendly",
   },
   "html.thin-server-html": {
-    title: "Pages show almost nothing until scripts run",
-    why: "AI crawlers and some search engines read the page before scripts run, so they see an empty page.",
-    who: "developer",
-    steps: ["Ask whoever built the site to render the main text on the server (server-side rendering or a static build)."],
-    platforms: HOSTED_OWNED,
-    search: "server side rendering SEO",
+    title: "Some pages have very little text",
+    why: "That is fine for a contact page, a menu or a list of links. If you want people to find the page on Google, a few more useful sentences help.",
+    who: "you",
+    steps: [
+      "Open each page listed. If it does its job as it is (contact details, a menu, a list of links, a privacy page), leave it alone.",
+      "If you want people to find it on Google, add a few useful sentences in your own words: what it is, who it is for, and answers to what people ask about it.",
+      "If you can already see plenty of text on the page, scripts are adding it after the page loads, and some search engines and AI assistants miss it. Ask whoever built the site to put that text in the page itself.",
+      "Do not hide a page from Google just because it is short.",
+    ],
+    search: "page content SEO",
+    later: true,
+    variant: {
+      title: "Pages show almost nothing until scripts run",
+      why: "AI crawlers and some search engines read the page before scripts run, so they see an empty page.",
+      who: "developer",
+      steps: [
+        "Ask whoever built the site to render the main text on the server (server-side rendering or a static build).",
+        "A page on this list that is simply short, such as a contact page, can stay as it is.",
+      ],
+      platforms: HOSTED_OWNED,
+      search: "server side rendering SEO",
+    },
   },
   "images.alt-missing": {
     title: "Images have no description",
@@ -892,7 +910,10 @@ export function plainFixes(findings: Finding[], opts: { platform?: Platform | nu
   const vars = { seoPlugin: opts.seoPlugin ?? "Yoast SEO, Rank Math or All in One SEO", platform: platformLabel(p) };
   const out: PlainFix[] = [];
   for (const [id, fs] of byId) {
-    const g = GUIDES[id];
+    const variant = isVariant(id, fs);
+    const g = variant ? (GUIDES[id]?.variant ?? GUIDES[id]) : GUIDES[id];
+    // The page that shows the serious variant leads, so the evidence and the message describe the problem in the title.
+    if (variant) fs.sort((a, b) => Number(isVariant(id, [b])) - Number(isVariant(id, [a])));
     const sev = fs.reduce<Severity>((s, f) => (SEV_RANK[f.severity] < SEV_RANK[s] ? f.severity : s), fs[0].severity);
     const ps = p ? g?.platforms?.[p] : undefined;
     const pages = [...new Set(fs.map((f) => f.url))];
@@ -904,7 +925,7 @@ export function plainFixes(findings: Finding[], opts: { platform?: Platform | nu
       id,
       severity: sev,
       priority: PRIORITY[sev],
-      cause: causeOf(id),
+      cause: causeOf(id, fs),
       title,
       why: g?.why ?? "",
       who,
@@ -1060,7 +1081,8 @@ export function fixGuidesAsset(): {
   who: typeof WHO_LABEL;
   causes: Record<string, Cause>;
   causeLabels: typeof CAUSE_SHORT;
+  causeVariants: typeof CAUSE_VARIANTS;
   guides: Record<string, PlainGuide>;
 } {
-  return { platforms: PLATFORMS, priority: PRIORITY, who: WHO_LABEL, causes: causeTable(Object.keys(GUIDES)), causeLabels: CAUSE_SHORT, guides: GUIDES };
+  return { platforms: PLATFORMS, priority: PRIORITY, who: WHO_LABEL, causes: causeTable(Object.keys(GUIDES)), causeLabels: CAUSE_SHORT, causeVariants: CAUSE_VARIANTS, guides: GUIDES };
 }

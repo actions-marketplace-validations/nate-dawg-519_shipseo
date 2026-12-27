@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { allChecks, audit, renderReport, type CrawlResult } from "../src/index.js";
+import { allChecks, audit, plainFixes, renderReport, type CrawlResult } from "../src/index.js";
+import { causeOf } from "../src/causes.js";
 import { sitePrefixes } from "../src/crawler.js";
 import { badSite, goodSite } from "./fixtures/sites.js";
 import { page, serve, type Running } from "./helpers/server.js";
@@ -519,6 +520,29 @@ describe("edge cases", () => {
       const f = (await audit({ url: s.origin + "/", max: 1 })).findings.find((f) => f.id === "html.thin-server-html");
       expect(f?.severity).toBe("medium");
       expect(f?.data?.clientRendered).toBe(true);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("a page that is only short is not described as empty until scripts run", async () => {
+    const list = "<html lang='en'><head><title>How to cancel your memberships</title></head><body><h1>How to cancel</h1><p>Pick the service you want to leave.</p></body></html>";
+    const s = await serve({ "/": { body: list } });
+    try {
+      const r = await audit({ url: s.origin + "/", max: 1 });
+      const short = r.findings.filter((f) => f.id === "html.thin-server-html");
+      expect(short[0].data?.clientRendered).toBe(false);
+      const [fix] = plainFixes(short, { origin: s.origin });
+      expect(fix).toMatchObject({ title: "Some pages have very little text", who: "you", cause: "polish", later: true });
+      expect(fix.message + short[0].fix.recipe).not.toMatch(/consider noindex/);
+      expect(causeOf("html.thin-server-html", short)).toBe("polish");
+
+      // One page that does depend on scripts makes it the serious problem again, and that page leads.
+      const app = { ...short[0], url: s.origin + "/app/", severity: "medium" as const, evidence: "Only 2 words in 120 KB", data: { ...short[0].data, clientRendered: true } };
+      const [mixed] = plainFixes([...short, app], { origin: s.origin });
+      expect(mixed).toMatchObject({ title: "Pages show almost nothing until scripts run", who: "developer", cause: "blocks", later: false, count: 2 });
+      expect(mixed.pages[0]).toBe(app.url);
+      expect(mixed.evidence).toBe(app.evidence);
     } finally {
       await s.close();
     }

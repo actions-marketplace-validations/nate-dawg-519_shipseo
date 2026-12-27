@@ -396,7 +396,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
     sev: fs[0].severity,
     safe: fs[0].fix.safe,
     scope: scopeOf(fs, ctx.pages),
-    cause: causeOf(id) as Cause,
+    cause: causeOf(id, fs) as Cause,
     impact: impactOf(fs, ctx, gsc),
   }));
   // Cause first (what stops indexing, then mixed signals, then appearance, then housekeeping), then severity, then the
