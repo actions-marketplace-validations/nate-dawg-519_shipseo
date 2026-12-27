@@ -282,6 +282,8 @@ async function loadSitemap(
   const candidates = [
     ...robots.sitemaps,
     ...["/", ...prefixes].flatMap((dir) => [new URL(`${dir}sitemap.xml`, origin).toString(), new URL(`${dir}sitemap_index.xml`, origin).toString()]),
+    // WordPress makes this one itself when no SEO plugin does.
+    new URL("/wp-sitemap.xml", origin).toString(),
   ];
   const tried: string[] = [];
   const statuses: Record<string, number> = {};
@@ -659,6 +661,12 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     progress("probing AI user agents and origin variants");
     for (const [name, agent] of Object.entries(AI_PROBE_AGENTS)) {
       const r = await fetchFollowing(f, start.toString(), agent, timeoutMs, false);
+      // 429 can be a bot rule or simply our own requests arriving too fast. Ask again as ourselves: if that is
+      // refused too, the server is rate limiting everyone, so this agent was not tested rather than blocked.
+      if (r.status === 429 && (await fetchFollowing(f, start.toString(), ua, timeoutMs, false)).status === 429) {
+        progress(`the server is rate limiting requests, so ${name} could not be tested`);
+        continue;
+      }
       uaProbe[name] = r.status;
       if (delayMs) await sleep(delayMs);
     }

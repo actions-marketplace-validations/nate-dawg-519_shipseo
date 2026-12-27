@@ -107,7 +107,7 @@ export const htmlChecks: Check[] = [
                 : "Leave it if the page does its job as it is (contact, menu, list of links, privacy). If people should find it in search, add useful text. If the text is on the page but added by scripts, put it in the server HTML. Being short is not a reason to noindex a page.",
               safe: false,
             },
-            `Re-crawl: at least ${THIN_WORDS} words in server HTML, or page is noindexed`,
+            `Re-crawl: at least ${THIN_WORDS} words in server HTML`,
             { wordCount: p.wordCount, htmlBytes: p.htmlBytes, threshold: THIN_WORDS, clientRendered: csr },
           );
         });

@@ -109,6 +109,12 @@ const ALT_TEXT: Partial<Record<Platform, PlatformSteps>> = {
   webflow: { steps: ["Open the Assets panel, click the gear on the image and fill in Alt text. On a placed image, check its settings use that alt text."], who: "you" },
 };
 
+/** What to do about a dead page before reaching for a redirect: most are a wrong link in a menu. */
+const DEAD_PAGE = [
+  "Open each address listed. If the page should exist, publish or restore it.",
+  "If it should not, find the links to it on your site (check the menu and footer first) and point them at the right page, or remove them.",
+];
+
 const REDIRECT: Partial<Record<Platform, PlatformSteps>> = {
   wix: {
     steps: ["In your Wix dashboard, search for URL Redirect Manager (it is in the SEO tools).", "Add a 301 redirect from the old address to the page that replaces it, then save."],
@@ -265,8 +271,8 @@ const GUIDES: Record<string, PlainGuide> = {
     search: "click to call phone link",
   },
   "local.contact-details-missing": {
-    title: "Customers cannot find your opening hours or how to reach you",
-    why: "People and Google look for a phone number, opening hours and a map before they visit or call. Missing details send them elsewhere.",
+    title: "Some contact details are missing from your site",
+    why: "People and Google look for a phone number, opening hours and a map before they visit or call. If customers never visit or call you, you can skip this.",
     who: "you",
     steps: [
       "On the home or contact page, show as text: your phone number, opening hours and a link to your Google Business Profile (or an embedded map).",
@@ -334,8 +340,10 @@ const GUIDES: Record<string, PlainGuide> = {
     title: "Some pages do not load",
     why: "Pages that return an error lose their place in Google, and visitors hit a dead end.",
     who: "you",
-    steps: ["Open each address listed below.", "If the page should exist, republish or restore it.", "If it is gone for good, redirect the old address to the closest page and remove links to it."],
-    platforms: REDIRECT,
+    steps: [...DEAD_PAGE, "If it moved, or other sites link to it, redirect the old address to the closest page."],
+    platforms: Object.fromEntries(
+      Object.entries(REDIRECT).map(([k, v]) => [k, { ...v, steps: [...DEAD_PAGE, "If it moved, or other sites link to it, also redirect the old address to the closest page:", ...v.steps] }]),
+    ),
     search: "301 redirect",
   },
   "http.redirect-chain": {
@@ -690,7 +698,7 @@ const GUIDES: Record<string, PlainGuide> = {
     steps: [
       "Open each page listed. If it does its job as it is (contact details, a menu, a list of links, a privacy page), leave it alone.",
       "If you want people to find it on Google, add a few useful sentences in your own words: what it is, who it is for, and answers to what people ask about it.",
-      "If you can already see plenty of text on the page, scripts are adding it after the page loads, and some search engines and AI assistants miss it. Ask whoever built the site to put that text in the page itself.",
+      "If the page shows plenty of text but most of it is missing from the page's source (right-click the page, then View page source), scripts are adding it, and some search engines and AI assistants miss it. Ask whoever built the site to put that text in the page itself.",
       "Do not hide a page from Google just because it is short.",
     ],
     search: "page content SEO",

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { allChecks, audit, plainFixes, renderReport, type CrawlResult } from "../src/index.js";
+import { allChecks, audit, diff, plainFixes, renderReport, type CrawlResult } from "../src/index.js";
 import { causeOf } from "../src/causes.js";
 import { sitePrefixes } from "../src/crawler.js";
 import { badSite, goodSite } from "./fixtures/sites.js";
@@ -545,6 +545,66 @@ describe("edge cases", () => {
       expect(mixed.evidence).toBe(app.evidence);
     } finally {
       await s.close();
+    }
+  });
+
+  it("a rate limit that hits everyone is not an AI block, but a 429 only for AI agents is", async () => {
+    const { createServer } = await import("node:http");
+    for (const everyone of [true, false]) {
+      let limited = false;
+      const server = createServer((req, res) => {
+        const ai = /GPTBot|ClaudeBot/.test(req.headers["user-agent"] ?? "");
+        if (ai) limited = true;
+        if (ai || (everyone && limited)) return void res.writeHead(429, { "retry-after": "0" }).end();
+        res.writeHead(200, { "content-type": "text/html" });
+        res.end("<html lang='en'><head><title>Rate limited page for testing</title></head><body><h1>x</h1></body></html>");
+      });
+      await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+      try {
+        const r = await audit({ url: `http://127.0.0.1:${(server.address() as { port: number }).port}/`, max: 1 });
+        expect(r.findings.some((f) => f.id === "ai.bots-blocked-at-edge")).toBe(!everyone);
+        if (everyone) expect(renderReport(r)).not.toContain("allowed at the edge");
+        // An agent that could not be tested this time says nothing about an earlier block.
+        const f = { id: "ai.bots-blocked-at-edge", severity: "medium" as const, url: r.context.origin + "/", evidence: "403 to GPTBot", fix: { kind: "robots" as const, recipe: "", safe: false }, verify: "" };
+        if (everyone) expect(diff({ ...r, findings: [f] }, r).notRechecked.map((x) => x.id)).toEqual([f.id]);
+      } finally {
+        await new Promise<void>((r) => server.close(() => r()));
+      }
+    }
+  });
+
+  it("a refusal that comes and goes is not called fixed after one clean pass", async () => {
+    const s = await serve({ "/": { body: page({ title: "Every visitor gets through this time" }) } });
+    try {
+      const r = await audit({ url: s.origin + "/", max: 1 });
+      const f = (evidence: string) => ({ id: "ai.bots-blocked-at-edge", severity: "medium" as const, url: r.context.origin + "/", evidence, fix: { kind: "robots" as const, recipe: "", safe: false }, verify: "" });
+      const after = (evidence: string) => diff({ ...r, findings: [f(evidence)] }, r);
+      expect(after("Home page returns 200 to a browser but 429 to ClaudeBot").notRechecked).toHaveLength(1);
+      expect(after("Home page returns 200 to a browser but 403 to ClaudeBot").fixed).toHaveLength(1);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("finds the sitemap WordPress makes itself", async () => {
+    const s = await serve((origin) => ({
+      "/": { body: page({ title: "A WordPress site with no SEO plugin" }) },
+      "/wp-sitemap.xml": { body: `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/</loc></url></urlset>` },
+    }));
+    try {
+      const r = await audit({ url: s.origin + "/", max: 3 });
+      expect(r.findings.some((f) => f.id === "sitemap.missing")).toBe(false);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("a dead page gets link fixes before redirects, on every platform", () => {
+    const f = { id: "http.not-200", severity: "high" as const, url: "https://a.example/old/", evidence: "Returns 404", fix: { kind: "links" as const, recipe: "", safe: false }, verify: "" };
+    for (const platform of ["wordpress", "wix", null] as const) {
+      const steps = plainFixes([f], { platform, origin: "https://a.example" })[0].steps;
+      expect(steps[1]).toContain("find the links to it");
+      expect(steps.findIndex((s) => /redirect/i.test(s))).toBeGreaterThan(1);
     }
   });
 
