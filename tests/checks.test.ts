@@ -573,6 +573,19 @@ describe("edge cases", () => {
     }
   });
 
+  it("a refusal that comes and goes is not called fixed after one clean pass", async () => {
+    const s = await serve({ "/": { body: page({ title: "Every visitor gets through this time" }) } });
+    try {
+      const r = await audit({ url: s.origin + "/", max: 1 });
+      const f = (evidence: string) => ({ id: "ai.bots-blocked-at-edge", severity: "medium" as const, url: r.context.origin + "/", evidence, fix: { kind: "robots" as const, recipe: "", safe: false }, verify: "" });
+      const after = (evidence: string) => diff({ ...r, findings: [f(evidence)] }, r);
+      expect(after("Home page returns 200 to a browser but 429 to ClaudeBot").notRechecked).toHaveLength(1);
+      expect(after("Home page returns 200 to a browser but 403 to ClaudeBot").fixed).toHaveLength(1);
+    } finally {
+      await s.close();
+    }
+  });
+
   it("finds the sitemap WordPress makes itself", async () => {
     const s = await serve((origin) => ({
       "/": { body: page({ title: "A WordPress site with no SEO plugin" }) },

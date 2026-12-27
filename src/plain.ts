@@ -698,7 +698,7 @@ const GUIDES: Record<string, PlainGuide> = {
     steps: [
       "Open each page listed. If it does its job as it is (contact details, a menu, a list of links, a privacy page), leave it alone.",
       "If you want people to find it on Google, add a few useful sentences in your own words: what it is, who it is for, and answers to what people ask about it.",
-      "If you can already see plenty of text on the page, scripts are adding it after the page loads, and some search engines and AI assistants miss it. Ask whoever built the site to put that text in the page itself.",
+      "If the page shows plenty of text but most of it is missing from the page's source (right-click the page, then View page source), scripts are adding it, and some search engines and AI assistants miss it. Ask whoever built the site to put that text in the page itself.",
       "Do not hide a page from Google just because it is short.",
     ],
     search: "page content SEO",

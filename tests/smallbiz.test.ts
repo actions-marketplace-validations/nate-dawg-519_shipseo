@@ -171,7 +171,7 @@ describe("one dead page, one finding", () => {
       const folded = notFound.filter((f) => f.url.includes("/project/roofing/"));
       expect(folded).toHaveLength(1);
       expect(folded[0].data?.variants).toHaveLength(2);
-      expect(folded[0].evidence).toContain("(so does https://");
+      expect(folded[0].evidence).toMatch(/\(https:\/\/\S+ fails too\)/);
     } finally {
       await s.close();
     }

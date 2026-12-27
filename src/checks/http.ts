@@ -78,7 +78,7 @@ export const httpChecks: Check[] = [
         const variants = [...new Set([...g.map((p) => p.requestedUrl), ...(deadLinks.get(k) ?? [])])];
         const from = [...(linkers.get(k) ?? [])];
         const where = inSitemap ? "in the sitemap" : "linked internally";
-        const also = variants.length > 1 ? ` (so does ${variants.filter((v) => v !== main.requestedUrl).join(", ")})` : "";
+        const also = variants.length > 1 ? ` (${variants.filter((v) => v !== main.requestedUrl).join(", ")} fails too)` : "";
         const linked = from.length ? `; ${from.length} crawled page${from.length > 1 ? "s link" : " links"} to it, e.g. ${from[0]}` : "";
         out.push(
           finding(
