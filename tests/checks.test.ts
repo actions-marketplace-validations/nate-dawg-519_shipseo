@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { allChecks, audit, plainFixes, renderReport, type CrawlResult } from "../src/index.js";
+import { allChecks, audit, diff, plainFixes, renderReport, type CrawlResult } from "../src/index.js";
 import { causeOf } from "../src/causes.js";
 import { sitePrefixes } from "../src/crawler.js";
 import { badSite, goodSite } from "./fixtures/sites.js";
@@ -564,6 +564,9 @@ describe("edge cases", () => {
         const r = await audit({ url: `http://127.0.0.1:${(server.address() as { port: number }).port}/`, max: 1 });
         expect(r.findings.some((f) => f.id === "ai.bots-blocked-at-edge")).toBe(!everyone);
         if (everyone) expect(renderReport(r)).not.toContain("allowed at the edge");
+        // An agent that could not be tested this time says nothing about an earlier block.
+        const f = { id: "ai.bots-blocked-at-edge", severity: "medium" as const, url: r.context.origin + "/", evidence: "403 to GPTBot", fix: { kind: "robots" as const, recipe: "", safe: false }, verify: "" };
+        if (everyone) expect(diff({ ...r, findings: [f] }, r).notRechecked.map((x) => x.id)).toEqual([f.id]);
       } finally {
         await new Promise<void>((r) => server.close(() => r()));
       }
