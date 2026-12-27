@@ -72,6 +72,8 @@ export interface PageData {
   subheadings?: number;
   /** `<version>:<hash>` of each element a fix can touch (title, description, canonical, robots, h1, og, jsonld, ...), or `<version>:absent`. How to recompute it: `context.elementHashing`. Absent on results from before 1.3.0. */
   elements?: Record<string, string>;
+  /** Set when the HTML passed a nesting or element-count limit and was cut before parsing (a guard against pathological pages). */
+  parseLimited?: string;
   /** <meta name="generator"> as written */
   generator: string | null;
   /** Framework or platform guess from the generator tag or HTML markers */

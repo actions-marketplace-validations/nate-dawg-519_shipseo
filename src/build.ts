@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import * as cheerio from "cheerio";
 import type { CheerioAPI } from "cheerio";
+import { limitHtml } from "./html-limits.js";
 
 /**
  * Which build of the site answered a check. Recorded on every run so a fix PR's
@@ -69,7 +70,8 @@ export function readBuild(headers: Headers | null, html: string, pageUrl: string
       break;
     }
   }
-  const $ = cheerio.load(html || "");
+  // Untrusted HTML: the same nesting and element limits as page parsing.
+  const $ = cheerio.load(limitHtml(html || "").html);
   if (!out.id) {
     for (const name of BUILD_META) {
       const v = clean($(`meta[name="${name}" i], meta[property="${name}" i]`).first().attr("content"));

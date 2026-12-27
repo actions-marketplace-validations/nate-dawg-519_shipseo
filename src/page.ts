@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
 import { elementHashes } from "./build.js";
+import { limitHtml } from "./html-limits.js";
 import { detectPlatform, detectSeoPlugin } from "./platform.js";
 import type { JsonLdBlock, PageData } from "./types.js";
 
@@ -76,7 +77,9 @@ export function parsePage(html: string, finalUrl: string): Omit<
   PageData,
   "url" | "requestedUrl" | "status" | "redirectChain" | "contentType" | "fetchMs" | "xRobotsTag" | "inSitemap" | "htmlBytes"
 > {
-  const $ = cheerio.load(html);
+  // Untrusted HTML: cut off pathological nesting or element counts before the parser sees it.
+  const { html: safeHtml, limited } = limitHtml(html);
+  const $ = cheerio.load(safeHtml);
 
   const text = (sel: string) => {
     const t = $(sel).first().text().trim();
@@ -212,6 +215,7 @@ export function parsePage(html: string, finalUrl: string): Omit<
     imagesMissingDimensions: missingDimensions,
     hreflang,
     elements: elementHashes($),
+    ...(limited ? { parseLimited: limited } : {}),
     wordCount,
     commerce: { price, buy },
     local,

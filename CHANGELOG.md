@@ -6,6 +6,14 @@
 - **The element a fix touches.** Page records carry `elements`, a short hash of each part of the page a fix changes (title, meta description, canonical, robots meta, h1, Open Graph, JSON-LD, hreflang, viewport, lang, images, tel: links). For each finding still open, `shipseo diff` says whether that element changed since the baseline: unchanged means the fix never reached the page; changed means it arrived and was not enough. Unlike the site-wide fingerprint, this does not move when an unrelated script updates. Hashes ignore whitespace, attribute order, quoting and element order (JSON-LD is compared by content with sorted keys), so a template reformat is not a change. Each hash carries its method version (`e1:...`), and the run records the version, every selector and the normalisation rules in `context.elementHashing`, so a later reader can recompute a hash; a baseline hashed by a different method is reported as not comparable.
 - **Append-only live-check log.** `shipseo diff ... --log <file>` adds one row per run (run id, time, build, result, what is still open) and never edits earlier rows, so a later failing run cannot erase the pass that proved a fix shipped. A run already in the log is not added twice.
 
+## 1.2.1
+
+A security update. Upgrade with `npm i -g shipseo@latest`, or keep using `npx -y shipseo`, which fetches it.
+
+- **Safer parsing of untrusted pages.** Before a page is parsed, one linear pass checks how deeply its elements nest and how many there are. Past 400 levels or 100,000 elements, the rest of the page is cut off, the page record says so (`parseLimited`) and the report notes it. This protects the CLI and the web checker from the slowdowns and crashes that very deeply nested or very wide pages cause in domutils, which ShipSEO uses through cheerio (GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp, GHSA-67qx-9g9r-35qr). Real pages are far below both limits, and results on them are unchanged. `npm audit` will still list these advisories after you install: the fixed domutils does not work with cheerio yet, and this guard is what stands in for it until it does.
+- **Not covered by this release: parse5 GHSA-wp8c-jm64-5g84.** The repository pins parse5 8.1.1, which fixes it for the web checker, but that pin does not travel with the npm package: npm installs the parse5 version cheerio asks for (7.x), and there is no fixed 7.x. It will be fixed for npm users when cheerio moves to parse5 8.1.1 or later.
+- For maintainers: CI and the publish workflow check `npm audit` through `scripts/audit.mjs`, which allows only the six domutils advisories above, listed with the reason and the condition for removing them in `.github/audit-allowlist.json`. Any other advisory at moderate or above still fails the build.
+
 ## 1.2.0
 
 Tested on twelve real small business sites (Wix, Squarespace, WordPress, Shopify, Webflow, GoDaddy); see `docs/proof/small-business/`.

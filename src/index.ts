@@ -12,6 +12,8 @@ export { diff, renderDiff, liveCheckRow, appendLiveLog, LIVE_LOG_HEADER, finding
 export { readBuild, describeBuild, sameBuild, elementHashes, elementFor, newRunId, ELEMENT_SELECTORS, ELEMENT_HASH_VERSION, ELEMENT_HASH_RULES, BUILD_HEADERS, BUILD_META } from "./build.js";
 export type { BuildInfo } from "./build.js";
 export { parsePage } from "./page.js";
+export { limitHtml, MAX_DEPTH, MAX_ELEMENTS } from "./html-limits.js";
+export type { LimitedHtml } from "./html-limits.js";
 export { parseRobots, isAllowed, isFullyBlocked } from "./robots.js";
 export { NetworkPolicy, HostNotAllowedError, PrivateAddressError, PortNotAllowedError, isInternalAddress, makePublicLookup, nodeFetch, guardedFetch, redact, redactKnownKeys, KEY_ENV_VARS } from "./network.js";
 export { DEEP_PROVIDERS, connectedDeepProviders, runDeep, loadDotEnv, FileCache, MemoryCache } from "./providers/index.js";
