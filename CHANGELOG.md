@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Short pages are no longer described as empty ones.** `html.thin-server-html` fires both for pages that are blank until scripts run and for pages that are just short, but the plain-English list told everyone the first. Short pages now get their own wording under "Can wait": leave a contact page, menu or list of links alone, add useful text if people should find the page in search, and do not hide a page from Google for being short. Pages that depend on scripts keep the old advice, and only those count as "stops indexing". The check id, severity and threshold are unchanged.
+
 ## 1.3.1
 
 - The GitHub Action is now named **ShipSEO Check**, so it can be listed on GitHub Marketplace (another GitHub account already uses the name ShipSEO). Nothing else changes: workflows keep using `nate-dawg-519/shipseo@v1` with the same inputs.
