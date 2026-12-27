@@ -161,7 +161,7 @@ describe("one dead page, one finding", () => {
       expect(dead.map((f) => new URL(f.url).pathname).sort()).toEqual(["/old-offer/", "/project/loft-conversions/", "/project/roofing/"]);
       const roofing = dead.find((f) => f.url.endsWith("/project/roofing/"));
       expect(roofing?.data?.linkedFromTotal).toBe(3);
-      expect(roofing?.evidence).toContain("3 crawled pages link to it");
+      expect(roofing?.evidence).toContain("3 crawled pages link to it, e.g. http");
 
       // The same dead page also answering at the other scheme (a site serving both http and https) is still one finding.
       const ctx = structuredClone(r.context);
@@ -171,7 +171,7 @@ describe("one dead page, one finding", () => {
       const folded = notFound.filter((f) => f.url.includes("/project/roofing/"));
       expect(folded).toHaveLength(1);
       expect(folded[0].data?.variants).toHaveLength(2);
-      expect(folded[0].evidence).toContain("also answers at https://");
+      expect(folded[0].evidence).toContain("(so does https://");
     } finally {
       await s.close();
     }
