@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- The GitHub Action is now named **ShipSEO Check**, so it can be listed on GitHub Marketplace (another GitHub account already uses the name ShipSEO). Nothing else changes: workflows keep using `nate-dawg-519/shipseo@v1` with the same inputs.
+
 ## 1.3.0
 
 Proof that a fix shipped, and better checks for small business sites.
@@ -11,7 +15,7 @@ Proof that a fix shipped, and better checks for small business sites.
 - **Sitemap sampling counts this site's pages only.** Entries on another domain are set aside before the sample is taken, not after. `context.crawl.sitemapTotal` is now the number of this site's pages in the sitemap; `context.sitemap.urlCount` is still the raw count.
 - **The "only part of the site was checked" note gives the real reason.** It says so when the site returned an error or was too slow, no longer blames scripts when the pages have ordinary links, and stays quiet when a site simply has one or two pages.
 - **Web checker: a site that robots.txt hides from Google is told so.** The check still stops before reading a page, but the message now says Google is kept out too and what to change.
-- The GitHub Action is listed on GitHub Marketplace; its description is shorter to fit the listing.
+- The GitHub Action's description is shorter, to fit a GitHub Marketplace listing.
 
 ## 1.2.1
 

@@ -1,4 +1,4 @@
-name: ShipSEO
+name: ShipSEO Check
 description: Check a site's technical SEO on every pull request, comment a before/after table and fail on new findings.
 author: nate-dawg-519
 branding:
