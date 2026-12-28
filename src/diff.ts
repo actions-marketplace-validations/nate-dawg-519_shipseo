@@ -130,13 +130,19 @@ export function diff(before: CrawlResult, after: CrawlResult, attempted: string[
   const added = after.findings.filter((f) => !beforeKeys.has(findingKey(f)));
   const borderline = added.filter(isBorderline);
   const genuinelyNew = added.filter((f) => !isBorderline(f));
-  const same = sameBuild(before.context.build, after.context.build);
+  const byId = Boolean(before.context.build?.id && after.context.build?.id);
+  const matched = sameBuild(before.context.build, after.context.build);
+  // A change that only touches server output keeps the same scripts and stylesheets. If anything got fixed, the site did change.
+  const same = matched && !byId && (fixed.length || fixedElsewhere.length) ? undefined : matched;
   const needsReview = review?.flatMap((item): ReviewedFix[] => {
     const keys = new Set(item.keys.map(normaliseKey));
     const findings = fixed.filter((f) => keys.has(findingKey(f)));
     if (!findings.length) return [];
     const ids = [...new Set(findings.map((f) => f.id))];
+    const fixedUrls = new Set(findings.map((f) => trim(f.url)));
     const results = item.branches.map(({ url }) => {
+      // robots.txt, sitemaps and llms.txt are re-read on every run but are not in the page list. A fixed finding on that very URL means it was re-read.
+      if (url !== null && fixedUrls.has(trim(url))) return "passes" as const;
       const page = url === null ? undefined : reachedPage(after, url);
       if (!page) return "not reached" as const;
       return ids.some((id) => afterKeys.has(`${id} ${trim(page.url)}`)) ? ("still failing" as const) : ("passes" as const);
@@ -249,7 +255,12 @@ function runsTable(before: CrawlResult, after: CrawlResult, d: DiffResult): stri
     "",
   ];
   const live = a.fetchOrigin === a.origin;
-  if (live && d.sameBuild === true && (d.stillOpen.length || d.fixed.length === 0)) {
+  if (live && d.sameBuild === true && !(b.build?.id && a.build?.id)) {
+    out.push(
+      "> **Probably the same build as the baseline.** The scripts and stylesheets have not changed and nothing is fixed yet, so the fix is most likely not deployed. The site reports no build id, and a change to server output alone looks the same, so check the deploy itself.",
+      "",
+    );
+  } else if (live && d.sameBuild === true && (d.stillOpen.length || d.fixed.length === 0)) {
     out.push(
       "> **Same build as the baseline.** The live site is still serving the build that was checked before the fix, so anything still open here has not been deployed yet. It is not a failed fix. Re-check once the deploy has finished.",
       "",
