@@ -9,6 +9,9 @@ export { crawl, swapOrigin, OriginUnreachableError, RobotsOptOutError, CrawlAbor
 export { allChecks, runChecks } from "./checks/index.js";
 export { renderReport, summarise, scopeOf } from "./report.js";
 export { diff, renderDiff, liveCheckRow, appendLiveLog, LIVE_LOG_HEADER, findingKey, normaliseKey } from "./diff.js";
+export type { DiffResult, ReviewedFix } from "./diff.js";
+export { parseReview } from "./review.js";
+export type { ReviewItem, ReviewBranch } from "./review.js";
 export { readBuild, describeBuild, sameBuild, elementHashes, elementFor, newRunId, ELEMENT_SELECTORS, ELEMENT_HASH_VERSION, ELEMENT_HASH_RULES, BUILD_HEADERS, BUILD_META } from "./build.js";
 export type { BuildInfo } from "./build.js";
 export { parsePage } from "./page.js";

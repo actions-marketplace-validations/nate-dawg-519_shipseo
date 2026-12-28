@@ -11,7 +11,7 @@ Body:
 
 ## Proof
 
-<Paste the output of `shipseo diff` here, unedited. Fixed / fixed elsewhere / still open / new.>
+<Paste the output of `shipseo diff` here, unedited. Needs review / fixed / fixed elsewhere / still open / new.>
 
 ## Files
 
@@ -53,7 +53,7 @@ Then the whole set, against the deployed site:
 
 ```
 npx -y shipseo recheck https://<site> --from shipseo/before.json --out shipseo-live
-npx -y shipseo diff shipseo/before.json shipseo-live/after.json --attempted shipseo/attempted.json --log shipseo/live-checks.md
+npx -y shipseo diff shipseo/before.json shipseo-live/after.json --attempted shipseo/attempted.json --review shipseo/needs-review.json --log shipseo/live-checks.md
 ```
 
 Anything still open there but fixed locally is a deploy problem (cache, CDN rule, a build step), not a ShipSEO fix that failed: say which. The diff's runs table says which kind: **Same build as the baseline** means the deploy has not happened yet; **New build since the baseline** means it deployed and the change did not take or was undone. For each check still open, the diff also says whether the element the fix touches (title, description, canonical, JSON-LD and so on) changed on that page: unchanged means the fix never reached it; changed means it arrived and is not enough.
