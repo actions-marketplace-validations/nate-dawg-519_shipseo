@@ -91,6 +91,14 @@ describe("needs review: fixes to conditional metadata", () => {
     expect(() => execFileSync(process.execPath, args, { stdio: "pipe" })).toThrow(/not in .*b\.json/);
   }, 30000);
 
+  it("a very long finding URL does not slow the diff down", async () => {
+    const { before, after } = await run(true);
+    const long = { ...before.findings[0], id: "title.missing", url: `https://example.com/${"sitemap".repeat(60_000)}` };
+    const t = performance.now();
+    diff({ ...before, findings: [long] }, after);
+    expect(performance.now() - t).toBeLessThan(500);
+  }, 60000);
+
   it("the skills record these fixes and never merge them unattended", () => {
     const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
     const example = read("skills/shipseo-fix/SKILL.md").match(/```json\n([\s\S]*?)```/)![1];

@@ -79,7 +79,9 @@ export function diff(before: CrawlResult, after: CrawlResult, attempted: string[
   const originHost = bare(after.context.origin).host;
   // robots, sitemaps, llms.txt and the origin variants (http://, www) are site-level: they are never "pages the re-check missed".
   const siteLevel = (f: Finding) => {
-    if (/\/(robots|llms)\.txt$|sitemap[^/]*\.xml$/.test(f.url)) return true;
+    // Plain string tests: a pattern over the whole URL took quadratic time on one that repeats "sitemap".
+    const file = f.url.slice(f.url.lastIndexOf("/") + 1);
+    if (file === "robots.txt" || file === "llms.txt" || (file.endsWith(".xml") && file.includes("sitemap"))) return true;
     // Worked out from robots.txt and the sitemap alone, both re-read on every run, so the page need not be fetched.
     // The crawler skips robots-disallowed pages, so these URLs are never in the page list.
     if (FILE_LEVEL.has(f.id)) return true;
