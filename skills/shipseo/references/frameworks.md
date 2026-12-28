@@ -10,7 +10,8 @@ In Next.js, Nuxt, SvelteKit and similar, the head is often not in one layout fil
 2. Find every place that can set that tag for the route: the layout chain from the root down to the route's folder, the page itself, any shared helper or composable those call, and components that render head tags. Grep for the API names below and for the literal value from the evidence.
 3. Work out which one wins for that route: in Next.js app router the deepest `metadata`/`generateMetadata` wins key by key over its parent layouts; in Nuxt the last `useHead`/`useSeoMeta` call to run wins (page over layout over `app.vue` over `nuxt.config` `app.head`).
 4. Fix it where it is generated. If the same mistake repeats across many pages and they share a helper, fix the helper once. If each page writes its own value, edit each page, and list them in the PR. Never add a second, competing tag in the layout.
-5. Recheck the affected URLs, not just one: a fix in a helper changes every page that uses it.
+5. If the winning value sits behind a branch or comes from route, request or CMS data, record the fix and every branch in `shipseo/needs-review.json` (format in `shipseo-fix`), so the PR marks it "Needs review".
+6. Recheck the affected URLs, not just one: a fix in a helper changes every page that uses it.
 
 ## Next.js, app router
 

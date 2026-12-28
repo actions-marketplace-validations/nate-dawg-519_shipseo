@@ -4,7 +4,7 @@ description: "Apply ShipSEO findings to a site's source code: locate where each 
 license: Apache-2.0
 metadata:
   author: nate-dawg-519
-  version: "1.4.1"
+  version: "1.5.0"
 ---
 
 # ShipSEO fix
@@ -56,6 +56,28 @@ Append one line per applied fix to `shipseo/changes.md`:
 - meta.description.missing https://example.com/pricing -> src/app/pricing/page.tsx (metadata.description)
 ```
 
+Then write `shipseo/needs-review.json`, always, even when it is `[]`. Add an entry for every fix, in any framework, where the value the page serves is not fixed in the source: the code that sets it has a branch (`if`, ternary, `??`, `||`, `switch`, early return, `try`/`catch`), or it uses route params, search params, cookies, headers, locale, feature flags, a CMS, a database or an API. If you are unsure whether a fix qualifies, it does. A plain static value, or a canonical built only from the page's own path, does not.
+
+```json
+[
+  {
+    "keys": ["meta.description.missing https://example.com/p/blue-mug"],
+    "source": "app/p/[slug]/page.tsx (generateMetadata)",
+    "reason": "description comes from the CMS and has a separate branch for sale items",
+    "branches": [
+      { "when": "product is not on sale", "url": "https://example.com/p/blue-mug" },
+      { "when": "product is on sale", "url": "https://example.com/p/red-mug" },
+      { "when": "CMS returns no product", "url": null }
+    ]
+  }
+]
+```
+
+- `keys`: every attempted finding the fix covers, exactly as in `attempted.json`.
+- `branches`: every path through the code that sets the value, including fallbacks and errors, not only the one you edited. `url` is the live URL of a page in `before.json` that takes that branch. Use `null` when you know of none; never guess one. `diff` checks each URL against the re-crawl.
+
+This list is for fixes where you know which source wins. If you cannot tell, do not patch it: defer it as "source ambiguous".
+
 This is what `shipseo-verify` and the PR body use. If a finding was dropped, record why with the same key.
 
 ## Do not
@@ -74,6 +96,7 @@ When the fixes are applied and before handing over to verify, say, in this shape
 Applied <n> of <n> planned fixes on branch shipseo/<date>.
 - <id>: <file(s)>, <template or n pages>
 - ...
+Needs review <n>: <id> (<what the value depends on>)
 Dropped <n>: <id> (<reason: source not located / ambiguous / needs decision>)
 Removed <n> dead links, logged in shipseo/removed-links.md.
 Building and re-crawling next.

@@ -4,7 +4,7 @@ description: "Prove ShipSEO fixes worked: build the site, serve it locally, re-c
 license: Apache-2.0
 metadata:
   author: nate-dawg-519
-  version: "1.4.1"
+  version: "1.5.0"
 ---
 
 # ShipSEO verify
@@ -47,13 +47,14 @@ This fetches every URL from `before.json` (requested and final, so redirect chai
 ## Diff
 
 ```bash
-npx -y shipseo diff shipseo/before.json shipseo/after.json --attempted shipseo/attempted.json
+npx -y shipseo diff shipseo/before.json shipseo/after.json --attempted shipseo/attempted.json --review shipseo/needs-review.json
 ```
 
-Output is Markdown with six sections: fixed in this change, fixed but not by this change, still open, new since the baseline, borderline, not re-checked.
+Output is Markdown with seven sections: needs review, fixed in this change, fixed but not by this change, still open, new since the baseline, borderline, not re-checked.
 
 Act on it:
 
+- **Needs review**: fixes that depend on a condition or run-time data. The crawled pages pass, but that is not proof for a branch marked **not reached**. If a page in `before.json` takes that branch, add its URL to `shipseo/needs-review.json` and run `diff` again. A branch marked **still failing** means the fix covered only part of the code: fix that branch too. Read the "Now reads" column against the page: a description of the wrong product passes the check and is still wrong. Never move an item out of this section to make the PR look cleaner.
 - **Still open and attempted**: the fix did not take. Look at `after.json` for that URL. Usually the edit was in a file the route does not use, or the build cached the old output. Fix it or revert that edit and move the key from `attempted.json` to the deferred list with "still failing after fix".
 - **New**: a regression. Almost always caused by your change (a duplicated description after copying it to a template, a canonical pointing at localhost because you used the base URL). Fix before opening the PR. Never ship a PR with new findings you introduced.
 - **Borderline**: a length or word-count check that flipped within a few units of its threshold with no content change. Not a regression; mention it in the PR, do not block on it.
@@ -69,6 +70,7 @@ After the final diff, say, in this shape:
 ```
 Verified against the local build: <n> fixed, <n> still open, <n> new, <n> borderline.
 Still open: <id> on <n> pages (<reason: edge-served / needs decision / fix did not take>)
+Needs review: <none, or id and the branches not reached>
 New: <none, or what and why it is acceptable>
 PR: <url>  (or: not opened, because <reason>)
 Verify in production after deploy: <ids that only a live crawl can confirm>
@@ -76,8 +78,8 @@ Verify in production after deploy: <ids that only a live crawl can confirm>
 
 The PR body is the diff table. The message to the user is the summary above. Do not paste the table twice.
 
-Local proof is not shipped proof: caches, CDNs and build steps can drop a change that worked on the local build. Fill the PR template's **Live check after deploy** table for every fixed check (URL tested, what the crawler saw before, the exact change, what it should see after, and one `curl` or `shipseo recheck` command against the public URL), so anyone can confirm the fix on the live site without a full crawl. When the user deploys and asks, run `npx -y shipseo recheck https://<site> --from shipseo/before.json --out shipseo-live`, then `npx -y shipseo diff shipseo/before.json shipseo-live/after.json --attempted shipseo/attempted.json --log shipseo/live-checks.md`, and report anything that is fixed locally but still open live as a deploy problem. Read the runs table at the top of the diff before you call it: **Same build as the baseline** means the live site is still on the pre-fix build (not deployed yet, check again later); **New build since the baseline** with items still open means the deploy did not keep the fix. Read the "Since the baseline" column for anything still open: an unchanged element means the fix never reached the page. `--log` appends the run to `shipseo/live-checks.md`; copy the new row to the bottom of the PR's live-check log and never edit an earlier row, so the run that proved the fix shipped stays on record.
+Local proof is not shipped proof: caches, CDNs and build steps can drop a change that worked on the local build. Fill the PR template's **Live check after deploy** table for every fixed check (URL tested, what the crawler saw before, the exact change, what it should see after, and one `curl` or `shipseo recheck` command against the public URL), so anyone can confirm the fix on the live site without a full crawl. When the user deploys and asks, run `npx -y shipseo recheck https://<site> --from shipseo/before.json --out shipseo-live`, then `npx -y shipseo diff shipseo/before.json shipseo-live/after.json --attempted shipseo/attempted.json --review shipseo/needs-review.json --log shipseo/live-checks.md`, and report anything that is fixed locally but still open live as a deploy problem. Read the runs table at the top of the diff before you call it: **Same build as the baseline** means the live site is still on the pre-fix build (not deployed yet, check again later); **New build since the baseline** with items still open means the deploy did not keep the fix. Read the "Since the baseline" column for anything still open: an unchanged element means the fix never reached the page. `--log` appends the run to `shipseo/live-checks.md`; copy the new row to the bottom of the PR's live-check log and never edit an earlier row, so the run that proved the fix shipped stays on record.
 
 ## Clean up
 
-Stop the local server. Remove any build output that is not git-ignored. Make sure `shipseo/before.json`, `after.json`, `report.md`, `attempted.json` and `changes.md` are committed with the fixes so the next run has a baseline to diff against.
+Stop the local server. Remove any build output that is not git-ignored. Make sure `shipseo/before.json`, `after.json`, `report.md`, `attempted.json`, `needs-review.json` and `changes.md` are committed with the fixes so the next run has a baseline to diff against.

@@ -2,7 +2,8 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { audit, OriginUnreachableError, VERSION, connectedDeepProviders, loadDotEnv, FileCache } from "./index.js";
-import { appendLiveLog, diff, renderDiff } from "./diff.js";
+import { appendLiveLog, diff, findingKey, normaliseKey, renderDiff } from "./diff.js";
+import { parseReview } from "./review.js";
 import { renderReport } from "./report.js";
 import { renderPlainFixes } from "./plain.js";
 import { PLATFORMS, isPlatform } from "./platform.js";
@@ -40,6 +41,7 @@ Options:
   --base <url>       Fetch from this origin instead (e.g. http://localhost:3100) but report URLs as the live site
   --from <file>      For recheck: the check to take URLs from (default: <out>/before.json)
   --attempted <file> For diff: JSON array of "id url" keys the agent tried to fix
+  --review <file>    For diff: JSON list of fixes that depend on a condition or run-time data, shown as "Needs review"
   --log <file>       For diff: append this run to a live-check log (Markdown table; earlier rows are never changed)
   --budget <usd>     Deep mode: most that paid providers may spend this run (default 1.00)
   --estimate         Deep mode: show what connected providers would cost, call nothing
@@ -316,7 +318,13 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
     const before = readResult(b);
     const after = readResult(a);
     const attempted = typeof flags.attempted === "string" ? (JSON.parse(readFileSync(flags.attempted, "utf8")) as string[]) : [];
-    const d = diff(before, after, attempted);
+    if (flags.review === true) throw new Error("--review needs a file");
+    const review = typeof flags.review === "string" ? parseReview(readFileSync(flags.review, "utf8")) : undefined;
+    // A key that matches nothing would let the fix it was meant for show as proven.
+    const known = new Set(before.findings.map(findingKey));
+    const unknown = (review ?? []).flatMap((r) => r.keys).filter((k) => !known.has(normaliseKey(k)));
+    if (unknown.length) throw new Error(`--review names ${unknown.length} finding(s) that are not in ${b}: ${unknown.slice(0, 3).join(", ")}`);
+    const d = diff(before, after, attempted, review);
     if (flags.json) process.stdout.write(JSON.stringify(d, null, 2) + "\n");
     else process.stdout.write(renderDiff(before, after, d) + "\n");
     if (typeof flags.log === "string") {

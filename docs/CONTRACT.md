@@ -60,7 +60,7 @@ Output files: `<out>/before.json` and `<out>/report.md` from `check`; `<out>/aft
 
 ## Diff output
 
-`diff --json` returns `fixed`, `fixedElsewhere`, `stillOpen`, `new`, `borderline`, `notRechecked` (arrays of Finding) and `attempted` (number). The Markdown form starts with `## ShipSEO: <n> fixed, <n> still open, <n> new`.
+`diff --json` returns `fixed`, `fixedElsewhere`, `stillOpen`, `new`, `borderline`, `notRechecked` (arrays of Finding) and `attempted` (number). With `--review`, it also returns `needsReview`: one entry per fix that depends on a condition or run-time data, with `keys`, `source`, `reason`, `branches`, `findings` (also counted in `fixed`) and `results` (`passes`, `still failing` or `not reached`, one per branch). The Markdown form starts with `## ShipSEO: <n> fixed, <n> still open, <n> new`.
 
 ## Network
 

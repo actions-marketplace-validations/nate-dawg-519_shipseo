@@ -1,6 +1,7 @@
 import { AI_PROBE_AGENTS } from "./crawler.js";
 import { describeBuild, elementFor, sameBuild } from "./build.js";
 import { notRead } from "./checks/helpers.js";
+import { isHeadFinding, reachedPage, type ReviewItem } from "./review.js";
 import type { CrawlResult, Finding } from "./types.js";
 
 export interface DiffResult {
@@ -15,6 +16,15 @@ export interface DiffResult {
   attempted: number;
   /** True when both runs report the same build, false when they differ, absent when either run cannot tell. */
   sameBuild?: boolean;
+  /** Fixes that hang on a condition or run-time data. Their findings are in `fixed` too: the crawled pages pass, but the other branches are not proven. Absent when no review list was given. */
+  needsReview?: ReviewedFix[];
+}
+
+export interface ReviewedFix extends ReviewItem {
+  /** The entries of `fixed` this item covers. */
+  findings: Finding[];
+  /** What the after-crawl shows for each branch, in the order of `branches`. */
+  results: ("passes" | "still failing" | "not reached")[];
 }
 
 const FILE_LEVEL = new Set(["robots.blocked-in-sitemap"]);
@@ -50,8 +60,9 @@ function isBorderline(f: Finding): boolean {
 /**
  * Compare two crawls. `attempted` is the set of finding keys the agent tried to fix;
  * findings that disappeared without being attempted are reported as fixed elsewhere, not claimed.
+ * `review` lists the fixes whose value depends on a condition or run-time data.
  */
-export function diff(before: CrawlResult, after: CrawlResult, attempted: string[] = []): DiffResult {
+export function diff(before: CrawlResult, after: CrawlResult, attempted: string[] = [], review?: ReviewItem[]): DiffResult {
   const attemptedSet = new Set(attempted.map(normaliseKey));
   const afterKeys = new Set(after.findings.map(findingKey));
   const beforeKeys = new Set(before.findings.map(findingKey));
@@ -68,7 +79,9 @@ export function diff(before: CrawlResult, after: CrawlResult, attempted: string[
   const originHost = bare(after.context.origin).host;
   // robots, sitemaps, llms.txt and the origin variants (http://, www) are site-level: they are never "pages the re-check missed".
   const siteLevel = (f: Finding) => {
-    if (/\/(robots|llms)\.txt$|sitemap[^/]*\.xml$/.test(f.url)) return true;
+    // Plain string tests: a pattern over the whole URL took quadratic time on one that repeats "sitemap".
+    const file = f.url.slice(f.url.lastIndexOf("/") + 1);
+    if (file === "robots.txt" || file === "llms.txt" || (file.endsWith(".xml") && file.includes("sitemap"))) return true;
     // Worked out from robots.txt and the sitemap alone, both re-read on every run, so the page need not be fetched.
     // The crawler skips robots-disallowed pages, so these URLs are never in the page list.
     if (FILE_LEVEL.has(f.id)) return true;
@@ -118,7 +131,19 @@ export function diff(before: CrawlResult, after: CrawlResult, attempted: string[
   const borderline = added.filter(isBorderline);
   const genuinelyNew = added.filter((f) => !isBorderline(f));
   const same = sameBuild(before.context.build, after.context.build);
-  return { fixed, fixedElsewhere, stillOpen, new: genuinelyNew, borderline, notRechecked, attempted: attemptedSet.size, ...(same === undefined ? {} : { sameBuild: same }) };
+  const needsReview = review?.flatMap((item): ReviewedFix[] => {
+    const keys = new Set(item.keys.map(normaliseKey));
+    const findings = fixed.filter((f) => keys.has(findingKey(f)));
+    if (!findings.length) return [];
+    const ids = [...new Set(findings.map((f) => f.id))];
+    const results = item.branches.map(({ url }) => {
+      const page = url === null ? undefined : reachedPage(after, url);
+      if (!page) return "not reached" as const;
+      return ids.some((id) => afterKeys.has(`${id} ${trim(page.url)}`)) ? ("still failing" as const) : ("passes" as const);
+    });
+    return [{ ...item, findings, results }];
+  });
+  return { fixed, fixedElsewhere, stillOpen, new: genuinelyNew, borderline, notRechecked, attempted: attemptedSet.size, ...(same === undefined ? {} : { sameBuild: same }), ...(needsReview ? { needsReview } : {}) };
 }
 
 function short(url: string, origin: string): string {
@@ -130,6 +155,11 @@ export function renderDiff(before: CrawlResult, after: CrawlResult, d: DiffResul
   const lines: string[] = [];
   lines.push(`## ShipSEO: ${d.fixed.length} fixed, ${d.stillOpen.length} still open, ${d.new.length} new`);
   lines.push("");
+  const reviewed = new Set((d.needsReview ?? []).flatMap((r) => r.findings));
+  if (reviewed.size) {
+    lines.push(`**${reviewed.size} of the ${d.fixed.length} fixed need${reviewed.size === 1 ? "s" : ""} review by a person before merging:** the value depends on a condition or on data known only at run time.`);
+    lines.push("");
+  }
   lines.push(
     `Before: ${before.summary.findings} findings across ${before.summary.pages} pages. After: ${after.summary.findings} findings across ${after.summary.pages} pages.` +
       (d.notRechecked.length ? ` ${d.notRechecked.length} finding${d.notRechecked.length === 1 ? " was" : "s were"} on pages the re-check did not fetch and ${d.notRechecked.length === 1 ? "is" : "are"} not counted.` : ""),
@@ -152,7 +182,11 @@ export function renderDiff(before: CrawlResult, after: CrawlResult, d: DiffResul
     lines.push("");
   };
 
-  table("Fixed in this change", d.fixed);
+  lines.push(...reviewSection(after, d.needsReview ?? []));
+  table("Fixed in this change", d.fixed.filter((f) => !reviewed.has(f)));
+  if (!d.needsReview && d.attempted && d.fixed.some(isHeadFinding)) {
+    lines.push("> No `--review` list was given, so this table does not say which of these fixes depend on a condition or run-time data.", "");
+  }
   table("Fixed, but not by this change", d.fixedElsewhere);
   table("Still open", d.stillOpen);
   lines.push(...touchedElements(before, after, d.stillOpen));
@@ -165,6 +199,40 @@ export function renderDiff(before: CrawlResult, after: CrawlResult, d: DiffResul
     lines.push(LIVE_LOG_HEADER, liveCheckRow(after, d), "");
   }
   return lines.join("\n");
+}
+
+/** Site text or agent text in a table cell: one line, no way out of the cell, and cut short. */
+const cell = (s: string) => {
+  const t = s.replace(/\s+/g, " ").replace(/[`<>]/g, "").replace(/\\?\|/g, "\\|").trim();
+  return t.length > 160 ? `${t.slice(0, 160)}...` : t;
+};
+
+/** What the page serves now for the element a finding is about, so a person can see a value that passes the check but is wrong. */
+function nowReads(after: CrawlResult, f: Finding): string {
+  const page = reachedPage(after, f.url);
+  const el = elementFor(f.id);
+  const value = !page ? null : el === "title" ? page.title : el === "description" ? page.description : el === "canonical" ? page.canonicalRaw : el === "og" ? page.og.title : null;
+  return value ? cell(value) : "see the page";
+}
+
+function reviewSection(after: CrawlResult, items: ReviewedFix[]): string[] {
+  if (!items.length) return [];
+  const origin = after.context.origin;
+  const out = [
+    `### Needs review (${items.reduce((n, r) => n + r.findings.length, 0)})`,
+    "",
+    "> The crawled pages pass, which does not prove these fixes. Check each branch marked **not reached** by hand, and read the new values: a tag can pass and still describe the wrong page.",
+    "",
+  ];
+  for (const r of items) {
+    out.push(`**${cell(r.source)}**: ${cell(r.reason)}`, "", "| Branch | Page that takes it | Re-crawl |", "|---|---|---|");
+    r.branches.forEach((b, i) => out.push(`| ${cell(b.when)} | ${b.url ? `\`${cell(short(b.url, origin))}\`` : "none crawled"} | ${r.results[i] === "passes" ? "passes" : `**${r.results[i]}**`} |`));
+    out.push("", "| Check | URL | Now reads |", "|---|---|---|");
+    for (const f of r.findings.slice(0, 50)) out.push(`| \`${f.id}\` | \`${short(f.url, origin)}\` | ${nowReads(after, f)} |`);
+    if (r.findings.length > 50) out.push(`| | and ${r.findings.length - 50} more | |`);
+    out.push("");
+  }
+  return out;
 }
 
 const when = (iso: string | undefined) => (iso ? iso.slice(0, 19).replace("T", " ") : "unknown");
