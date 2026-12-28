@@ -45,7 +45,7 @@ There are two ways in, depending on how you edit your site.
 
 The checks are the same 64 either way. Developers can get the plain list too: `shipseo check` writes `fixes.md` next to the report.
 
-Run a small business and would rather someone else looked? [Ask for a free check](https://github.com/nate-dawg-519/shipseo/issues/new?template=free_check.yml).
+Run a small business and would like a hand? ShipSEO is free; we can also help you run it and make the changes for a small fee, agreed before any work starts. [Ask about paid help](https://github.com/nate-dawg-519/shipseo/issues/new?template=paid_help.yml).
 
 ## Works with
 

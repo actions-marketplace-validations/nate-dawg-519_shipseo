@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Hands-on help is now a paid service.** The offer of a free check by request is gone from the home page, the web checker, the README and the issue forms. In its place you can ask for help running ShipSEO or making the fixes, for a small fee agreed before any work starts. ShipSEO itself, including the web checker, is still free.
+
 ## 1.4.1
 
 Safer and steadier on slow, unusual and hostile websites.
