@@ -1,14 +1,16 @@
-name: Free check for a small business
-description: Run a small business or a personal site? Ask for a free check and a hand with the fixes.
-title: "Free check: "
-labels: ["free check"]
+name: Paid help for a small business
+description: Would you like a hand running ShipSEO or making the fixes? We can help for a small fee.
+title: "Paid help: "
+labels: ["paid help"]
 body:
   - type: markdown
     attributes:
       value: |
-        We will run ShipSEO on your site and reply here with a short, plain-English list of what to fix first, with steps for your website builder.
+        ShipSEO is free, and you can [check your own site](https://nate-dawg-519.github.io/shipseo/check/) at any time. If you would like us to help you run it or make the changes, there is a small fee.
 
-        **This page is public.** Only share what you are happy for anyone to see. Do not post passwords, phone numbers or email addresses here.
+        Tell us about your site and we will reply here with what we can do and what it would cost. Asking costs nothing, and no work starts until you have agreed the price.
+
+        **This page is public.** Only share what you are happy for anyone to see. Do not post passwords, payment details, phone numbers or email addresses here.
   - type: input
     id: url
     attributes:
@@ -39,7 +41,7 @@ body:
   - type: textarea
     id: worry
     attributes:
-      label: Anything you are worried about?
+      label: What would you like help with?
       placeholder: "We don't show up on Google for our town, the site feels slow on phones..."
   - type: checkboxes
     id: consent

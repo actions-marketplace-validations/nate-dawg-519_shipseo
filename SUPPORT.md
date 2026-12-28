@@ -1,6 +1,6 @@
 # Getting help
 
-- **I run a small business or a personal site and I don't code.** [Check your site in your browser](https://nate-dawg-519.github.io/shipseo/check/) for a plain-English to-do list, or [ask for a free check](https://github.com/nate-dawg-519/shipseo/issues/new?template=free_check.yml) and someone will look at it with you.
+- **I run a small business or a personal site and I don't code.** [Check your site in your browser](https://nate-dawg-519.github.io/shipseo/check/) for a plain-English to-do list, or [ask about paid help](https://github.com/nate-dawg-519/shipseo/issues/new?template=paid_help.yml) if you would like a hand with it. There is a small fee, agreed with you before any work starts.
 - **How do I...?** Start with the [guide](https://nate-dawg-519.github.io/shipseo/guide/), especially [Troubleshooting](https://nate-dawg-519.github.io/shipseo/guide/#troubleshooting). If it is not answered there, ask in [Discussions](https://github.com/nate-dawg-519/shipseo/discussions).
 - **Something is broken.** Open a [bug report](https://github.com/nate-dawg-519/shipseo/issues/new?template=bug_report.yml).
 - **A check is wrong about my site.** Open a [false positive report](https://github.com/nate-dawg-519/shipseo/issues/new?template=false_positive.yml).
@@ -10,4 +10,4 @@ ShipSEO is maintained by one person in spare time. Issues and Discussions are re
 
 Out of scope, so they will be closed politely: help with a site's SEO strategy, keyword research, backlinks or rankings, and feature requests for paid-API-only features. Including the command you ran, the version (`shipseo --version` prints it) and the output makes a quick answer much more likely.
 
-If ShipSEO helps you, you can [buy me a coffee](https://ko-fi.com/shipseo). It is optional: everything stays free either way.
+If ShipSEO helps you, you can [buy me a coffee](https://ko-fi.com/shipseo). It is optional: ShipSEO stays free either way.
