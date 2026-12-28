@@ -40,7 +40,7 @@ Only properties with values visible on the site. A missing property is fine. A w
 
 > One sentence on what the site is, from the home page description.
 
-## Section name (one per top-level path with more than two pages)
+## Section name (one per top-level path; put paths with one or two pages together under "Pages")
 
 - [Page title](https://site/path/): meta description, one line
 ```

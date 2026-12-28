@@ -130,6 +130,29 @@ describe("build and time in the live check", () => {
     }
   }, 20000);
 
+  it("does not call a server-only change the same build when the site reports no build id", async () => {
+    const routes = site("x", false);
+    const fixedRoutes = site("x", true);
+    for (const r of [...Object.values(routes), ...Object.values(fixedRoutes)]) r.headers = {} as never;
+    const s = await serve(routes);
+    try {
+      const before = await audit({ url: s.origin + "/", max: 5 });
+      const urls = before.context.pages.map((p) => p.url);
+      const unchanged = await audit({ url: s.origin + "/", max: 5, urls });
+      expect(renderDiff(before, unchanged, diff(before, unchanged))).toContain("Probably the same build as the baseline");
+      routes["/"].body = fixedRoutes["/"].body;
+      const after = await audit({ url: s.origin + "/", max: 5, urls });
+      expect(after.context.build?.assets).toBe(before.context.build?.assets);
+      const d = diff(before, after);
+      expect(d.fixed.map((f) => f.id)).toContain("meta.description.missing");
+      expect(d.stillOpen.length).toBeGreaterThan(0);
+      expect(d.sameBuild).toBeUndefined();
+      expect(renderDiff(before, after, d)).not.toMatch(/same build/i);
+    } finally {
+      await s.close();
+    }
+  }, 20000);
+
   it("says a new build did not keep the fix when something is still open", async () => {
     const routes = site("abc1234", false);
     const s = await serve(routes);

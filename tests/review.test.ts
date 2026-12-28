@@ -58,6 +58,15 @@ describe("needs review: fixes to conditional metadata", () => {
     expect(md).not.toContain("### Fixed in this change");
   }, 30000);
 
+  it("counts a site file as reached by its own URL", async () => {
+    const { before, after } = await run(true);
+    const o = before.context.origin;
+    const missing = { ...before.findings[0], id: "sitemap.missing", url: `${o}/sitemap.xml` };
+    const key = findingKey(missing);
+    const d = diff({ ...before, findings: [missing] }, after, [key], [item([key], [{ when: "API answers", url: `${o}/sitemap.xml` }, { when: "API fails", url: null }])]);
+    expect(d.needsReview![0].results).toEqual(["passes", "not reached"]);
+  }, 30000);
+
   it("only marks the listed fixes, and says so when no list was given", async () => {
     const { before, after, attempted, origin } = await run(true);
     const md = renderDiff(before, after, diff(before, after, attempted, [item([attempted[0]], [{ when: "always", url: `${origin}/` }])]));

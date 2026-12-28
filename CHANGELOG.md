@@ -3,6 +3,8 @@
 ## 1.5.0
 
 - **Fixes to conditional metadata are marked "Needs review".** When a title, description, canonical or other tag depends on a condition, a route parameter or CMS data, the pull request now lists that fix apart from the proven ones, with every branch the agent found, whether the re-crawl reached it, and what the page now says. The agent records these in `shipseo/needs-review.json` and `shipseo diff --review <file>` checks the list against the crawl. A run with any of these never merges itself. When the agent cannot tell which source wins, it still leaves the finding alone.
+- **`shipseo diff` no longer says "same build" when only the scripts match.** On a site that reports no build id, a fix that changed only the server's HTML left the scripts and stylesheets as they were, so a deployed fix could be called not deployed. It now says so only when nothing is fixed, and as a probability.
+- **The fix skill's instructions are clearer** about findings that only appear because a fix added something, sites with no share image, products with no price, restarting the local server, and what goes in `llms.txt`.
 - **`shipseo diff` no longer slows down on a very long web address** that repeats the word "sitemap".
 - **Hands-on help is now a paid service.** The offer of a free check by request is gone from the home page, the web checker, the README and the issue forms. In its place you can ask for help running ShipSEO or making the fixes, for a small fee agreed before any work starts. ShipSEO itself, including the web checker, is still free.
 
